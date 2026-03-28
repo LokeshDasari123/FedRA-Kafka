@@ -1,0 +1,361 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>X-ray History - ArthriScan</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+    <style>
+      body {
+        background-color: #f8f9fa;
+        font-family: 'Arial', sans-serif;
+      }
+      .navbar-brand {
+        font-weight: bold;
+        color: #0d6efd;
+      }
+      .dashboard-container {
+        padding: 30px;
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-top: 20px;
+        margin-bottom: 20px;
+      }
+      .xray-card {
+        transition: all 0.3s ease;
+        border: none;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+      }
+      .xray-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+      }
+      .xray-image {
+        height: 180px;
+        object-fit: cover;
+        object-position: center;
+      }
+      .result-badge {
+        font-size: 12px;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-weight: bold;
+      }
+      .badge-low {
+        background-color: #d4edda;
+        color: #155724;
+      }
+      .badge-moderate {
+        background-color: #fff3cd;
+        color: #856404;
+      }
+      .badge-high {
+        background-color: #f8d7da;
+        color: #721c24;
+      }
+      .badge-pending {
+        background-color: #e2e3e5;
+        color: #383d41;
+      }
+      .filter-bar {
+        background-color: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+      <div class="container">
+        <a class="navbar-brand"
+          href="
+            {% if user.profile.user_type == 'doctor' %}
+            {% url 'home' %}
+          {% else %}
+            {% url 'casual_home' %}
+          {% endif %}
+            ">
+          ArthriScan
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link"
+                href="
+                        {% if user.profile.user_type == 'doctor' %}
+                  {% url 'home' %}
+                {% else %}
+                  {% url 'casual_home' %}
+                {% endif %}
+                        ">
+                Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="{% url 'xray_history' %}">
+                {% if user.profile.user_type == 'doctor' %}
+                  History
+                {% else %}
+                  My Records
+                {% endif %}
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                {% if user.profile.user_type == 'doctor' %}
+                  Resources
+                {% else %}
+                  Education
+                {% endif %}
+              </a>
+            </li>
+          </ul>
+          <div class="dropdown">
+            <a class="btn btn-outline-secondary dropdown-toggle" href="#" role="button" id="userDropdown" data-bs-toggle="dropdown"><i class="fas fa-user{% if user.profile.user_type == 'doctor' %}-md{% endif %} me-1"></i> {{ user.username }}</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li>
+                <a class="dropdown-item" href="{% url 'edit_profile' %}"><i class="fas fa-user me-2"></i> Profile</a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> Settings</a>
+              </li>
+              <li>
+                <hr class="dropdown-divider" />
+              </li>
+              <li>
+                <form method="post" action="{% url 'logout' %}" class="dropdown-item p-0">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container py-4">
+      <div class="row mb-4">
+        <div class="col-md-8">
+          <h2><i class="fas fa-history me-2"></i> X-ray History</h2>
+          <p class="text-muted">Your past X-ray uploads and analysis results</p>
+        </div>
+        <div class="col-md-4 text-end">
+          <a href="{% url 'upload_xray' %}" class="btn btn-primary"><i class="fas fa-upload me-2"></i> Upload New X-ray</a>
+        </div>
+      </div>
+
+      <div class="dashboard-container">
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+          <div class="row">
+            <div class="col-md-4 mb-3 mb-md-0">
+              <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control" placeholder="Search by date..." id="searchInput" />
+              </div>
+            </div>
+            <div class="col-md-4 mb-3 mb-md-0">
+              <select class="form-select" id="severityFilter">
+                <option value="all">All Severities</option>
+                <option value="low">Low Indication</option>
+                <option value="moderate">Moderate Indication</option>
+                <option value="high">High Indication</option>
+                <option value="pending">Pending Analysis</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <select class="form-select" id="sortOrder">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {% if xray_list %}
+          <div class="row" id="xrayCards">
+            {% for xray in xray_list %}
+              <div class="col-md-4 mb-4 xray-item">
+                <div class="xray-card">
+                  <div class="position-relative">
+                    <img src="{{ xray.image.url }}" alt="X-ray Image" class="card-img-top xray-image" />
+                    {% if xray.result %}
+                      <div class="position-absolute top-0 end-0 m-2">
+                        <span class="result-badge 
+                                                {% if xray.result.severity == 'low' %}
+                            
+                            badge-low
+
+
+                          {% elif xray.result.severity == 'moderate' %}
+                            
+                            badge-moderate
+
+
+                          {% elif xray.result.severity == 'high' %}
+                            
+                            badge-high
+
+
+                          {% else %}
+                            
+                            badge-pending
+
+                          {% endif %}">
+                          {{ xray.result.get_severity_display }}
+                        </span>
+                      </div>
+                    {% endif %}
+                  </div>
+                  <div class="card-body">
+                    <h5 class="card-title">X-ray #{{ xray.id }}</h5>
+                    <p class="card-text text-muted">Uploaded on {{ xray.uploaded_at|date:'M d, Y' }}</p>
+
+                    {% if xray.result %}
+                      <p class="card-text">
+                        <strong>RA Score:</strong> {{ xray.result.ra_score|floatformat:1 }}
+                      </p>
+                    {% else %}
+                      <p class="card-text text-muted">Analysis pending or unavailable</p>
+                    {% endif %}
+
+                    <div class="d-grid gap-2">
+                      {% if xray.result %}
+                        {% if user.profile.user_type == 'doctor' %}
+                          <a href="{% url 'analysis_result' xray.id %}" class="btn btn-outline-primary">View Results</a>
+                        {% else %}
+                          <a href="{% url 'patient_result' xray.id %}" class="btn btn-outline-primary">View Results</a>
+                        {% endif %}
+                      {% else %}
+                        <button class="btn btn-outline-secondary" disabled>Results Pending</button>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <!-- Pagination -->
+          {% if is_paginated %}
+            <nav aria-label="X-ray history pagination" class="mt-4">
+              <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                  <li class="page-item">
+                    <a class="page-link" href="?page=1" aria-label="First"><span aria-hidden="true">&laquo;&laquo;</span></a>
+                  </li>
+                  <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous"><span aria-hidden="true">&laquo;</span></a>
+                  </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                  {% if page_obj.number == num %}
+                    <li class="page-item active">
+                      <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                    </li>
+                  {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                      <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                    </li>
+                  {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                  <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next"><span aria-hidden="true">&raquo;</span></a>
+                  </li>
+                  <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Last"><span aria-hidden="true">&raquo;&raquo;</span></a>
+                  </li>
+                {% endif %}
+              </ul>
+            </nav>
+          {% endif %}
+        {% else %}
+          <div class="text-center py-5">
+            <i class="fas fa-x-ray fa-3x text-muted mb-3"></i>
+            <h4>No X-rays Found</h4>
+            <p>You haven't uploaded any X-rays yet. Start by uploading an X-ray image for analysis.</p>
+            <a href="{% url 'upload_xray' %}" class="btn btn-primary mt-3"><i class="fas fa-upload me-2"></i> Upload X-ray</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <footer class="bg-light py-4 mt-5">
+      <div class="container text-center">
+        <p class="text-muted mb-0">© 2025 ArthriScan - Rheumatoid Arthritis X-ray Analysis Tool</p>
+        <p class="text-muted small mb-0">Disclaimer: This tool is intended as a diagnostic aid and should not replace professional medical advice.</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // Simple client-side filtering
+      document.addEventListener('DOMContentLoaded', function () {
+        const searchInput = document.getElementById('searchInput')
+        const severityFilter = document.getElementById('severityFilter')
+        const sortOrder = document.getElementById('sortOrder')
+        const xrayCards = document.getElementById('xrayCards')
+      
+        if (searchInput && severityFilter && sortOrder && xrayCards) {
+          const filterItems = function () {
+            const searchValue = searchInput.value.toLowerCase()
+            const severityValue = severityFilter.value.toLowerCase()
+      
+            const items = xrayCards.querySelectorAll('.xray-item')
+      
+            items.forEach(function (item) {
+              const dateText = item.querySelector('.card-text').textContent.toLowerCase()
+              const badge = item.querySelector('.result-badge')
+              const severityText = badge ? badge.textContent.toLowerCase() : 'pending'
+      
+              const matchesSearch = dateText.includes(searchValue)
+              const matchesSeverity = severityValue === 'all' || severityText.includes(severityValue)
+      
+              if (matchesSearch && matchesSeverity) {
+                item.style.display = ''
+              } else {
+                item.style.display = 'none'
+              }
+            })
+          }
+      
+          searchInput.addEventListener('input', filterItems)
+          severityFilter.addEventListener('change', filterItems)
+      
+          // Sort functionality
+          sortOrder.addEventListener('change', function () {
+            const items = Array.from(xrayCards.querySelectorAll('.xray-item'))
+      
+            items.sort(function (a, b) {
+              const dateA = new Date(a.querySelector('.card-text').textContent.replace('Uploaded on ', ''))
+              const dateB = new Date(b.querySelector('.card-text').textContent.replace('Uploaded on ', ''))
+      
+              if (sortOrder.value === 'newest') {
+                return dateB - dateA
+              } else {
+                return dateA - dateB
+              }
+            })
+      
+            items.forEach(function (item) {
+              xrayCards.appendChild(item)
+            })
+          })
+        }
+      })
+    </script>
+  </body>
+</html>

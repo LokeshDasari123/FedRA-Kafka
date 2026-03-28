@@ -1,0 +1,968 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings - ArthriScan Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+    <style>
+      body {
+        background-color: #f8f9fa;
+        font-family: 'Arial', sans-serif;
+      }
+      .navbar-brand {
+        font-weight: bold;
+        color: #0d6efd;
+      }
+      .dashboard-container {
+        padding: 30px;
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-top: 20px;
+        margin-bottom: 20px;
+      }
+      .settings-card {
+        border-radius: 10px;
+        margin-bottom: 20px;
+        border: none;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      }
+      .settings-card .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #eee;
+        font-weight: 600;
+        padding: 15px 20px;
+      }
+      .settings-card .card-body {
+        padding: 20px;
+      }
+      .form-switch .form-check-input {
+        width: 3em;
+        height: 1.5em;
+      }
+      .form-switch .form-check-input:checked {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+      }
+      .nav-tabs .nav-link {
+        border: none;
+        color: #495057;
+        padding: 10px 15px;
+        border-radius: 0;
+      }
+      .nav-tabs .nav-link.active {
+        color: #0d6efd;
+        border-bottom: 3px solid #0d6efd;
+        background-color: transparent;
+        font-weight: bold;
+      }
+      .range-slider {
+        width: 100%;
+      }
+      .back-to-top {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background-color: #0d6efd;
+        color: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+      <div class="container">
+        <a class="navbar-brand" href="{% url 'admin_dashboard' %}">ArthriScan Admin</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_dashboard' %}">Dashboard</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_users' %}">User Management</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_predictions' %}">Predictions</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="{% url 'admin_settings' %}">Settings</a>
+            </li>
+          </ul>
+          <div class="dropdown">
+            <a class="btn btn-outline-secondary dropdown-toggle" href="#" role="button" id="userDropdown" data-bs-toggle="dropdown"><i class="fas fa-user-shield me-1"></i> {{ user.username }}</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li>
+                <a class="dropdown-item" href="{% url 'edit_profile' %}"><i class="fas fa-user me-2"></i> Profile</a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'admin:index' %}"><i class="fas fa-cog me-2"></i> Django Admin</a>
+              </li>
+              <li>
+                <hr class="dropdown-divider" />
+              </li>
+              <li>
+                <form method="post" action="{% url 'logout' %}" class="dropdown-item p-0">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container py-4">
+      <div class="row mb-4">
+        <div class="col-md-12">
+          <h2><i class="fas fa-cog me-2"></i> System Settings</h2>
+          <p class="text-muted">Configure system behavior and preferences</p>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-3 mb-4">
+          <div class="list-group sticky-top" style="top: 20px;">
+            <a href="#general" class="list-group-item list-group-item-action active" aria-current="true"><i class="fas fa-sliders-h me-2"></i> General Settings</a>
+            <a href="#ai-model" class="list-group-item list-group-item-action"><i class="fas fa-brain me-2"></i> AI Model Configuration</a>
+            <a href="#security" class="list-group-item list-group-item-action"><i class="fas fa-shield-alt me-2"></i> Security & Access</a>
+            <a href="#notifications" class="list-group-item list-group-item-action"><i class="fas fa-bell me-2"></i> Notifications</a>
+            <a href="#backup" class="list-group-item list-group-item-action"><i class="fas fa-database me-2"></i> Backup & Storage</a>
+            <a href="#logs" class="list-group-item list-group-item-action"><i class="fas fa-list-alt me-2"></i> System Logs</a>
+          </div>
+        </div>
+        <div class="col-md-9">
+          <div class="dashboard-container">
+            {% if messages %}
+              <div class="alert {% if 'success' in messages.tags %}
+                  
+                  alert-success
+
+                {% else %}
+                  
+                  alert-danger
+
+                {% endif %} mb-4">
+                {% for message in messages %}
+                  {{ message }}
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'admin_settings' %}">
+              {% csrf_token %}
+
+              <!-- General Settings -->
+              <section id="general" class="mb-5">
+                <h4 class="mb-4"><i class="fas fa-sliders-h me-2"></i> General Settings</h4>
+
+                <div class="card settings-card">
+                  <div class="card-header">System Information</div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>System Name:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <input type="text" class="form-control" name="system_name" value="ArthriScan" />
+                      </div>
+                    </div>
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Site Title:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <input type="text" class="form-control" name="site_title" value="Rheumatoid Arthritis X-ray Analysis Tool" />
+                      </div>
+                    </div>
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Admin Email:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <input type="email" class="form-control" name="admin_email" value="admin@arthriscan.com" />
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Timezone:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="timezone">
+                          <option value="UTC" selected>UTC</option>
+                          <option value="America/New_York">Eastern Time (US & Canada)</option>
+                          <option value="America/Chicago">Central Time (US & Canada)</option>
+                          <option value="America/Denver">Mountain Time (US & Canada)</option>
+                          <option value="America/Los_Angeles">Pacific Time (US & Canada)</option>
+                          <option value="Europe/London">London</option>
+                          <option value="Asia/Tokyo">Tokyo</option>
+                          <option value="Australia/Sydney">Sydney</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card settings-card mt-4">
+                  <div class="card-header">Interface Settings</div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Display Disclaimer on Patient Interface:</strong>
+                        </p>
+                        <p class="text-muted small">Shows medical disclaimer message on patient pages</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="show_disclaimer" name="show_disclaimer" checked />
+                          <label class="form-check-label" for="show_disclaimer">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Dark Mode Default:</strong>
+                        </p>
+                        <p class="text-muted small">Sets dark mode as the default interface theme</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="dark_mode" name="dark_mode" />
+                          <label class="form-check-label" for="dark_mode">Disabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Show System Statistics:</strong>
+                        </p>
+                        <p class="text-muted small">Display statistics on the dashboard</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="show_stats" name="show_stats" checked />
+                          <label class="form-check-label" for="show_stats">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Items Per Page:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="items_per_page">
+                          <option value="10" selected>10</option>
+                          <option value="20">20</option>
+                          <option value="50">50</option>
+                          <option value="100">100</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- AI Model Configuration -->
+              <section id="ai-model" class="mb-5">
+                <h4 class="mb-4"><i class="fas fa-brain me-2"></i> AI Model Configuration</h4>
+
+                <div class="card settings-card">
+                  <div class="card-header">Model Settings</div>
+                  <div class="card-body">
+                    <div class="alert alert-info">
+                      <i class="fas fa-info-circle me-2"></i> AI Model is not yet implemented. These settings will take effect when the model is active.
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Enable AI Analysis:</strong>
+                        </p>
+                        <p class="text-muted small">Activates the AI model for X-ray analysis</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="enable_ai" name="enable_ai" disabled />
+                          <label class="form-check-label" for="enable_ai">Disabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Model Version:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="model_version" disabled>
+                          <option value="v1.0" selected>v1.0 (Not Available)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Confidence Threshold:</strong>
+                        </p>
+                        <p class="text-muted small">Minimum confidence score to display results</p>
+                      </div>
+                      <div class="col-md-8">
+                        <div class="d-flex align-items-center">
+                          <input type="range" class="range-slider form-range" min="0" max="100" step="5" value="70" id="confidence_threshold" name="confidence_threshold" disabled />
+                          <span class="ms-2" id="threshold_value">70%</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Store Original Images:</strong>
+                        </p>
+                        <p class="text-muted small">Keep original X-ray images after analysis</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="store_originals" name="store_originals" checked disabled />
+                          <label class="form-check-label" for="store_originals">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Generate Heatmaps:</strong>
+                        </p>
+                        <p class="text-muted small">Create visual heatmaps highlighting areas of concern</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="generate_heatmaps" name="generate_heatmaps" checked disabled />
+                          <label class="form-check-label" for="generate_heatmaps">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card settings-card mt-4">
+                  <div class="card-header">Severity Thresholds</div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Low Indication Threshold:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <div class="input-group">
+                          <input type="number" class="form-control" name="low_threshold" value="30" min="0" max="100" disabled />
+                          <span class="input-group-text">%</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Moderate Indication Threshold:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <div class="input-group">
+                          <input type="number" class="form-control" name="moderate_threshold" value="60" min="0" max="100" disabled />
+                          <span class="input-group-text">%</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>High Indication Threshold:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <div class="input-group">
+                          <input type="number" class="form-control" name="high_threshold" value="80" min="0" max="100" disabled />
+                          <span class="input-group-text">%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Security & Access -->
+              <section id="security" class="mb-5">
+                <h4 class="mb-4"><i class="fas fa-shield-alt me-2"></i> Security & Access</h4>
+
+                <div class="card settings-card">
+                  <div class="card-header">Account Security</div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Require Strong Passwords:</strong>
+                        </p>
+                        <p class="text-muted small">Enforce complex password requirements</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="strong_passwords" name="strong_passwords" checked />
+                          <label class="form-check-label" for="strong_passwords">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Auto Lock Account:</strong>
+                        </p>
+                        <p class="text-muted small">Lock accounts after multiple failed login attempts</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="auto_lock" name="auto_lock" checked />
+                          <label class="form-check-label" for="auto_lock">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Failed Login Attempts:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="max_attempts">
+                          <option value="3">3 attempts</option>
+                          <option value="5" selected>5 attempts</option>
+                          <option value="10">10 attempts</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Password Expiry:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="password_expiry">
+                          <option value="0">Never</option>
+                          <option value="30">30 days</option>
+                          <option value="60">60 days</option>
+                          <option value="90" selected>90 days</option>
+                          <option value="180">180 days</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card settings-card mt-4">
+                  <div class="card-header">Session Management</div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Session Timeout:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="session_timeout">
+                          <option value="15">15 minutes</option>
+                          <option value="30" selected>30 minutes</option>
+                          <option value="60">1 hour</option>
+                          <option value="120">2 hours</option>
+                          <option value="0">Never (Not Recommended)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Remember Me Functionality:</strong>
+                        </p>
+                        <p class="text-muted small">Allow users to stay logged in</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="remember_me" name="remember_me" checked />
+                          <label class="form-check-label" for="remember_me">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Notifications -->
+              <section id="notifications" class="mb-5">
+                <h4 class="mb-4"><i class="fas fa-bell me-2"></i> Notifications</h4>
+
+                <div class="card settings-card">
+                  <div class="card-header">Email Notifications</div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>New User Registration:</strong>
+                        </p>
+                        <p class="text-muted small">Notify admins when new users register</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="notify_registration" name="notify_registration" checked />
+                          <label class="form-check-label" for="notify_registration">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>New X-ray Upload:</strong>
+                        </p>
+                        <p class="text-muted small">Notify doctors when patients upload X-rays</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="notify_upload" name="notify_upload" checked />
+                          <label class="form-check-label" for="notify_upload">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>High Severity Detection:</strong>
+                        </p>
+                        <p class="text-muted small">Notify when high severity cases are detected</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="notify_high_severity" name="notify_high_severity" checked />
+                          <label class="form-check-label" for="notify_high_severity">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>System Updates:</strong>
+                        </p>
+                        <p class="text-muted small">Notify about system maintenance and updates</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="notify_updates" name="notify_updates" checked />
+                          <label class="form-check-label" for="notify_updates">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card settings-card mt-4">
+                  <div class="card-header">Patient Reminders</div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Follow-up Reminders:</strong>
+                        </p>
+                        <p class="text-muted small">Send reminders for follow-up appointments</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="followup_reminders" name="followup_reminders" checked />
+                          <label class="form-check-label" for="followup_reminders">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Reminder Timing:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="reminder_timing">
+                          <option value="1">1 day before</option>
+                          <option value="2" selected>2 days before</option>
+                          <option value="3">3 days before</option>
+                          <option value="7">1 week before</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Backup & Storage -->
+              <section id="backup" class="mb-5">
+                <h4 class="mb-4"><i class="fas fa-database me-2"></i> Backup & Storage</h4>
+
+                <div class="card settings-card">
+                  <div class="card-header">Database Backup</div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Enable Automatic Backups:</strong>
+                        </p>
+                        <p class="text-muted small">Automatically backup the database at regular intervals</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="auto_backup" name="auto_backup" checked />
+                          <label class="form-check-label" for="auto_backup">Enabled</label>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Backup Frequency:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="backup_frequency">
+                          <option value="daily">Daily</option>
+                          <option value="weekly" selected>Weekly</option>
+                          <option value="monthly">Monthly</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Backup Retention:</strong>
+                        </p>
+                        <p class="text-muted small">How long to keep backup files</p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="backup_retention">
+                          <option value="7">7 days</option>
+                          <option value="30" selected>30 days</option>
+                          <option value="90">90 days</option>
+                          <option value="180">180 days</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Backup Storage Location:</strong>
+                        </p>
+                      </div>
+                      <div class="col-md-8">
+                        <input type="text" class="form-control" name="backup_location" value="/path/to/backup/directory" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card settings-card mt-4">
+                  <div class="card-header">Image Storage</div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Compress Images:</strong>
+                        </p>
+                        <p class="text-muted small">Compress X-ray images to save storage space</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">
+                          <input class="form-check-input" type="checkbox" id="compress_images" name="compress_images" />
+                          <label class="form-check-label" for="compress_images">Disabled</label>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Image Retention Period:</strong>
+                        </p>
+                        <p class="text-muted small">How long to keep X-ray images</p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="image_retention">
+                          <option value="30">30 days</option>
+                          <option value="90">90 days</option>
+                          <option value="180">180 days</option>
+                          <option value="365" selected>1 year</option>
+                          <option value="0">Indefinitely</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- System Logs -->
+              <section id="logs" class="mb-5">
+                <h4 class="mb-4"><i class="fas fa-list-alt me-2"></i> System Logs</h4>
+
+                <div class="card settings-card">
+                  <div class="card-header">Log Settings</div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Log Level:</strong>
+                        </p>
+                        <p class="text-muted small">Set the minimum log level to record</p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="log_level">
+                          <option value="DEBUG">Debug</option>
+                          <option value="INFO" selected>Info</option>
+                          <option value="WARNING">Warning</option>
+                          <option value="ERROR">Error</option>
+                          <option value="CRITICAL">Critical</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="row mb-3">
+                      <div class="col-md-4">
+                        <p class="mb-0">
+                          <strong>Log Retention:</strong>
+                        </p>
+                        <p class="text-muted small">How long to keep log files</p>
+                      </div>
+                      <div class="col-md-8">
+                        <select class="form-select" name="log_retention">
+                          <option value="7">7 days</option>
+                          <option value="30" selected>30 days</option>
+                          <option value="90">90 days</option>
+                          <option value="180">180 days</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-md-8">
+                        <p class="mb-0">
+                          <strong>Enable Detailed Logging:</strong>
+                        </p>
+                        <p class="text-muted small">Include detailed information in logs (may impact performance)</p>
+                      </div>
+                      <div class="col-md-4 text-end">
+                        <div class="form-check form-switch">Database Backup</div>
+                        <div class="card-body">
+                          <div class="row mb-3">
+                            <div class="col-md-8">
+                              <p class="mb-0">
+                                <strong>Enable Automatic Backups:</strong>
+                              </p>
+                              <p class="text-muted small">Automatically backup the database at regular intervals</p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                              <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="auto_backup" name="auto_backup" checked />
+                                <label class="form-check-label" for="auto_backup">Enabled</label>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="row mb-3">
+                            <div class="col-md-4">
+                              <p class="mb-0">
+                                <strong>Backup Frequency:</strong>
+                              </p>
+                            </div>
+                            <div class="col-md-8">
+                              <select class="form-select" name="backup_frequency">
+                                <option value="daily">Daily</option>
+                                <option value="weekly" selected>Weekly</option>
+                                <option value="monthly">Monthly</option>
+                              </select>
+                            </div>
+                          </div>
+                          <div class="row mb-3">
+                            <div class="col-md-4">
+                              <p class="mb-0">
+                                <strong>Backup Retention:</strong>
+                              </p>
+                              <p class="text-muted small">How long to keep backup files</p>
+                            </div>
+                            <div class="col-md-8">
+                              <select class="form-select" name="backup_retention">
+                                <option value="7">7 days</option>
+                                <option value="30" selected>30 days</option>
+                                <option value="90">90 days</option>
+                                <option value="180">180 days</option>
+                              </select>
+                            </div>
+                          </div>
+                          <div class="row">
+                            <div class="col-md-4">
+                              <p class="mb-0">
+                                <strong>Backup Storage Location:</strong>
+                              </p>
+                            </div>
+                            <div class="col-md-8">
+                              <input type="text" class="form-control" name="backup_location" value="/path/to/backup/directory" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="card settings-card mt-4">
+                        <div class="card-header">Image Storage</div>
+                        <div class="card-body">
+                          <div class="row mb-3">
+                            <div class="col-md-8">
+                              <p class="mb-0">
+                                <strong>Compress Images:</strong>
+                              </p>
+                              <p class="text-muted small">Compress X-ray images to save storage space</p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                              <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="compress_images" name="compress_images" />
+                                <label class="form-check-label" for="compress_images">Disabled</label>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="row">
+                            <div class="col-md-4">
+                              <p class="mb-0">
+                                <strong>Image Retention Period:</strong>
+                              </p>
+                              <p class="text-muted small">How long to keep X-ray images</p>
+                            </div>
+                            <div class="col-md-8">
+                              <select class="form-select" name="image_retention">
+                                <option value="30">30 days</option>
+                                <option value="90">90 days</option>
+                                <option value="180">180 days</option>
+                                <option value="365" selected>1 year</option>
+                                <option value="0">Indefinitely</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- System Logs -->
+                      <section id="logs" class="mb-5">
+                        <h4 class="mb-4"><i class="fas fa-list-alt me-2"></i> System Logs</h4>
+
+                        <div class="card settings-card">
+                          <div class="card-header">Log Settings</div>
+                          <div class="card-body">
+                            <div class="row mb-3">
+                              <div class="col-md-4">
+                                <p class="mb-0">
+                                  <strong>Log Level:</strong>
+                                </p>
+                                <p class="text-muted small">Set the minimum log level to record</p>
+                              </div>
+                              <div class="col-md-8">
+                                <select class="form-select" name="log_level">
+                                  <option value="DEBUG">Debug</option>
+                                  <option value="INFO" selected>Info</option>
+                                  <option value="WARNING">Warning</option>
+                                  <option value="ERROR">Error</option>
+                                  <option value="CRITICAL">Critical</option>
+                                </select>
+                              </div>
+                            </div>
+                            <div class="row mb-3">
+                              <div class="col-md-4">
+                                <p class="mb-0">
+                                  <strong>Log Retention:</strong>
+                                </p>
+                                <p class="text-muted small">How long to keep log files</p>
+                              </div>
+                              <div class="col-md-8">
+                                <select class="form-select" name="log_retention">
+                                  <option value="7">7 days</option>
+                                  <option value="30" selected>30 days</option>
+                                  <option value="90">90 days</option>
+                                  <option value="180">180 days</option>
+                                </select>
+                              </div>
+                            </div>
+                            <div class="row">
+                              <div class="col-md-8">
+                                <p class="mb-0">
+                                  <strong>Enable Detailed Logging:</strong>
+                                </p>
+                                <p class="text-muted small">Include detailed information in logs (may impact performance)</p>
+                              </div>
+                              <div class="col-md-4 text-end">
+                                <div class="form-check form-switch">
+                                  <input class="form-check-input" type="checkbox" id="detailed_logging" name="detailed_logging" />
+                                  <label class="form-check-label" for="detailed_logging">Disabled</label>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+
+                      <!-- Submit Button -->
+                      <div class="row mt-5">
+                        <div class="col-md-12 text-end">
+                          <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i> Save Settings</button>
+                        </div>
+                      </div>
+                    </div> <!-- Close dashboard-container -->
+                  </div> <!-- Close col-md-9 -->
+                </div> <!-- Close row -->
+
+                <!-- Back to Top -->
+                <a href="#" class="back-to-top"><i class="fas fa-arrow-up"></i></a>
+
+                <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+              </section>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

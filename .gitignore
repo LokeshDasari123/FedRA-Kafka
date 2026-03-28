@@ -1,0 +1,33 @@
+# User Specific Exclusions
+PreparedSharpDataForStudy_1
+fl_models
+
+# Python / Machine Learning
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.h5
+*.hdf5
+*.pkl
+*.pth
+*.pt
+
+# Virtual Environments
+venv/
+env/
+.env
+
+# Django
+*.sqlite3
+db.sqlite3
+media/
+staticfiles/
+
+# Salesforce DX
+.sfdx/
+.sf/
+
+# OS Generated Files
+.DS_Store
+Thumbs.db

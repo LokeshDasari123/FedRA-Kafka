@@ -1,0 +1,301 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create User - ArthriScan Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+    <style>
+      body {
+        background-color: #f8f9fa;
+        font-family: 'Arial', sans-serif;
+      }
+      .navbar-brand {
+        font-weight: bold;
+        color: #0d6efd;
+      }
+      .dashboard-container {
+        padding: 30px;
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-top: 20px;
+        margin-bottom: 20px;
+      }
+      .form-section {
+        margin-bottom: 30px;
+      }
+      .form-section-header {
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #eee;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+      <div class="container">
+        <a class="navbar-brand" href="{% url 'admin_dashboard' %}">ArthriScan Admin</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_dashboard' %}">Dashboard</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="{% url 'admin_users' %}">User Management</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_predictions' %}">Predictions</a>
+            </li>
+            {% comment %} <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_settings' %}">Settings</a>
+            </li> {% endcomment %}
+          </ul>
+          <div class="dropdown">
+            <a class="btn btn-outline-secondary dropdown-toggle" href="#" role="button" id="userDropdown" data-bs-toggle="dropdown"><i class="fas fa-user-shield me-1"></i> {{ user.username }}</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li>
+                <a class="dropdown-item" href="{% url 'edit_profile' %}"><i class="fas fa-user me-2"></i> Profile</a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'admin:index' %}"><i class="fas fa-cog me-2"></i> Django Admin</a>
+              </li>
+              <li>
+                <hr class="dropdown-divider" />
+              </li>
+              <li>
+                <form method="post" action="{% url 'logout' %}" class="dropdown-item p-0">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container py-4">
+      <div class="row mb-4">
+        <div class="col-md-12">
+          <h2><i class="fas fa-user-plus me-2"></i> Create New User</h2>
+          <p class="text-muted">Add a new user to the system</p>
+        </div>
+      </div>
+
+      <div class="dashboard-container">
+        {% if messages %}
+          <div class="alert {% if 'success' in messages.tags %}
+              alert-success
+            {% else %}
+              alert-danger
+            {% endif %}">
+            {% for message in messages %}
+              {{ message }}
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'admin_create_user' %}">
+          {% csrf_token %}
+
+          <!-- Basic Information -->
+          <div class="form-section">
+            <h4 class="form-section-header">Basic Information</h4>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="username" class="form-label">Username <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="username" name="username" required />
+                {% if form.username.errors %}
+                  <div class="text-danger small mt-1">{{ form.username.errors }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                <input type="email" class="form-control" id="email" name="email" required />
+                {% if form.email.errors %}
+                  <div class="text-danger small mt-1">{{ form.email.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="first_name" class="form-label">First Name</label>
+                <input type="text" class="form-control" id="first_name" name="first_name" />
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="last_name" class="form-label">Last Name</label>
+                <input type="text" class="form-control" id="last_name" name="last_name" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="password1" class="form-label">Password <span class="text-danger">*</span></label>
+                <input type="password" class="form-control" id="password1" name="password1" required />
+                {% if form.password1.errors %}
+                  <div class="text-danger small mt-1">{{ form.password1.errors }}</div>
+                {% endif %}
+                <div class="form-text">
+                  <ul class="small ps-3 mb-0">
+                    <li>Password must be at least 8 characters long.</li>
+                    <li>Password cannot be too similar to your other personal information.</li>
+                    <li>Password cannot be commonly used.</li>
+                    <li>Password cannot be entirely numeric.</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="password2" class="form-label">Confirm Password <span class="text-danger">*</span></label>
+                <input type="password" class="form-control" id="password2" name="password2" required />
+                {% if form.password2.errors %}
+                  <div class="text-danger small mt-1">{{ form.password2.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- User Type and Permissions -->
+          <div class="form-section">
+            <h4 class="form-section-header">User Type and Permissions</h4>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">User Type <span class="text-danger">*</span></label>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="user_type" id="doctor" value="doctor" checked />
+                  <label class="form-check-label" for="doctor">Doctor/Healthcare Professional</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="user_type" id="patient" value="patient" />
+                  <label class="form-check-label" for="patient">Patient</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="user_type" id="admin" value="admin" />
+                  <label class="form-check-label" for="admin">Administrator</label>
+                </div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Permissions</label>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="is_active" id="is_active" checked />
+                  <label class="form-check-label" for="is_active">Active Account</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="is_staff" id="is_staff" />
+                  <label class="form-check-label" for="is_staff">Staff Status (can access admin site)</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="is_superuser" id="is_superuser" />
+                  <label class="form-check-label" for="is_superuser">Superuser Status (all permissions)</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Doctor-specific Fields (shown/hidden based on selection) -->
+          <div class="form-section" id="doctor-fields">
+            <h4 class="form-section-header">Doctor-specific Information</h4>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="specialization" class="form-label">Specialization</label>
+                <input type="text" class="form-control" id="specialization" name="specialization" />
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="license_number" class="form-label">License Number</label>
+                <input type="text" class="form-control" id="license_number" name="license_number" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Patient-specific Fields (shown/hidden based on selection) -->
+          <div class="form-section" id="patient-fields" style="display: none;">
+            <h4 class="form-section-header">Patient-specific Information</h4>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="date_of_birth" class="form-label">Date of Birth</label>
+                <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" />
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="medical_history" class="form-label">Medical History</label>
+                <textarea class="form-control" id="medical_history" name="medical_history" rows="3"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contact Information -->
+          <div class="form-section">
+            <h4 class="form-section-header">Contact Information</h4>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="phone" class="form-label">Phone Number</label>
+                <input type="tel" class="form-control" id="phone" name="phone" />
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="address" class="form-label">Address</label>
+                <textarea class="form-control" id="address" name="address" rows="3"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+            <a href="{% url 'admin_users' %}" class="btn btn-outline-secondary me-md-2">Cancel</a>
+            <button type="submit" class="btn btn-primary">Create User</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <footer class="bg-light py-4 mt-5">
+      <div class="container text-center">
+        <p class="text-muted mb-0">© 2025 ArthriScan - Rheumatoid Arthritis X-ray Analysis Tool</p>
+        <p class="text-muted small mb-0">Admin Dashboard</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // Show/hide fields based on user type selection
+      document.addEventListener('DOMContentLoaded', function () {
+        const doctorRadio = document.getElementById('doctor')
+        const patientRadio = document.getElementById('patient')
+        const adminRadio = document.getElementById('admin')
+        const doctorFields = document.getElementById('doctor-fields')
+        const patientFields = document.getElementById('patient-fields')
+      
+        function updateFields() {
+          if (doctorRadio.checked) {
+            doctorFields.style.display = 'block'
+            patientFields.style.display = 'none'
+          } else if (patientRadio.checked) {
+            doctorFields.style.display = 'none'
+            patientFields.style.display = 'block'
+          } else if (adminRadio.checked) {
+            doctorFields.style.display = 'none'
+            patientFields.style.display = 'none'
+          }
+        }
+      
+        // Initial check
+        updateFields()
+      
+        // Add event listeners
+        doctorRadio.addEventListener('change', updateFields)
+        patientRadio.addEventListener('change', updateFields)
+        adminRadio.addEventListener('change', updateFields)
+      
+        // Auto-check staff and superuser for admin users
+        adminRadio.addEventListener('change', function () {
+          if (adminRadio.checked) {
+            document.getElementById('is_staff').checked = true
+            document.getElementById('is_superuser').checked = true
+          }
+        })
+      })
+    </script>
+  </body>
+</html>

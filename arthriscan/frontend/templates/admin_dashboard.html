@@ -1,0 +1,466 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard - ArthriScan</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+    <style>
+      body {
+        background-color: #f8f9fa;
+        font-family: 'Arial', sans-serif;
+      }
+      .navbar-brand {
+        font-weight: bold;
+        color: #0d6efd;
+      }
+      .dashboard-container {
+        padding: 30px;
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-top: 20px;
+        margin-bottom: 20px;
+      }
+      .stats-card {
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        text-align: center;
+        color: white;
+      }
+      .stats-card-blue {
+        background: linear-gradient(135deg, #3a8eff 0%, #0d6efd 100%);
+      }
+      .stats-card-green {
+        background: linear-gradient(135deg, #4caf50 0%, #2e7d32 100%);
+      }
+      .stats-card-orange {
+        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+      }
+      .stats-card-red {
+        background: linear-gradient(135deg, #f44336 0%, #c62828 100%);
+      }
+      .stats-icon {
+        font-size: 36px;
+        margin-bottom: 10px;
+      }
+      .stats-number {
+        font-size: 32px;
+        font-weight: bold;
+        margin-bottom: 5px;
+      }
+      .stats-label {
+        font-size: 14px;
+        opacity: 0.8;
+      }
+      .user-row {
+        padding: 15px;
+        border-bottom: 1px solid #eee;
+      }
+      .user-row:last-child {
+        border-bottom: none;
+      }
+      .user-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: #e9ecef;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+      }
+      .prediction-chart {
+        height: 250px;
+        margin-bottom: 20px;
+      }
+      .nav-tabs .nav-link {
+        border: none;
+        color: #495057;
+        padding: 10px 15px;
+        border-radius: 0;
+      }
+      .nav-tabs .nav-link.active {
+        color: #0d6efd;
+        border-bottom: 3px solid #0d6efd;
+        background-color: transparent;
+        font-weight: bold;
+      }
+      .search-box {
+        position: relative;
+        margin-bottom: 20px;
+      }
+      .search-box .form-control {
+        padding-left: 40px;
+        border-radius: 20px;
+      }
+      .search-box i {
+        position: absolute;
+        left: 15px;
+        top: 10px;
+        color: #6c757d;
+      }
+      .dropdown-menu {
+        min-width: 200px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+      <div class="container">
+        <a class="navbar-brand" href="{% url 'admin_dashboard' %}">ArthriScan Admin</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link active" href="{% url 'admin_dashboard' %}">Dashboard</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_users' %}">User Management</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_predictions' %}">Predictions</a>
+            </li>
+            {% comment %} <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_settings' %}">Settings</a>
+            </li> {% endcomment %}
+          </ul>
+          <div class="dropdown">
+            <a class="btn btn-outline-secondary dropdown-toggle" href="#" role="button" id="userDropdown" data-bs-toggle="dropdown"><i class="fas fa-user-shield me-1"></i> {{ user.username }}</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li>
+                <a class="dropdown-item" href="{% url 'edit_profile' %}"><i class="fas fa-user me-2"></i> Profile</a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'admin:index' %}"><i class="fas fa-cog me-2"></i> Django Admin</a>
+              </li>
+              <li>
+                <hr class="dropdown-divider" />
+              </li>
+              <li>
+                <form method="post" action="{% url 'logout' %}" class="dropdown-item p-0">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container py-4">
+      <div class="row mb-4">
+        <div class="col-md-12">
+          <h2><i class="fas fa-tachometer-alt me-2"></i> Admin Dashboard</h2>
+          <p class="text-muted">Overview of system activity and key metrics</p>
+        </div>
+      </div>
+
+      <!-- Statistics Cards -->
+      <div class="row mb-4">
+        <div class="col-md-3">
+          <div class="stats-card stats-card-blue">
+            <div class="stats-icon">
+              <i class="fas fa-users"></i>
+            </div>
+            <div class="stats-number">{{ total_users }}</div>
+            <div class="stats-label">TOTAL USERS</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card stats-card-green">
+            <div class="stats-icon">
+              <i class="fas fa-x-ray"></i>
+            </div>
+            <div class="stats-number">{{ total_xrays }}</div>
+            <div class="stats-label">UPLOADED X-RAYS</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card stats-card-orange">
+            <div class="stats-icon">
+              <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="stats-number">{{ total_predictions }}</div>
+            <div class="stats-label">PREDICTIONS MADE</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card stats-card-red">
+            <div class="stats-icon">
+              <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="stats-number">{{ high_severity_count }}</div>
+            <div class="stats-label">HIGH SEVERITY CASES</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <!-- Recent Activity -->
+        <div class="col-md-4">
+          <div class="dashboard-container">
+            <h4 class="mb-3"><i class="fas fa-clock me-2"></i> Recent Activity</h4>
+
+            <div class="list-group">
+              {% for activity in recent_activities %}
+                <div class="list-group-item border-0 py-3 px-0">
+                  <div class="d-flex">
+                    <div class="me-3">
+                      {% if activity.type == 'user_signup' %}
+                        <span class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="fas fa-user-plus"></i></span>
+                      {% elif activity.type == 'xray_upload' %}
+                        <span class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="fas fa-file-upload"></i></span>
+                      {% elif activity.type == 'prediction' %}
+                        <span class="bg-info text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="fas fa-brain"></i></span>
+                      {% else %}
+                        <span class="bg-secondary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="fas fa-bell"></i></span>
+                      {% endif %}
+                    </div>
+                    <div>
+                      <p class="mb-1">{{ activity.message }}</p>
+                      <small class="text-muted">{{ activity.time_ago }}</small>
+                    </div>
+                  </div>
+                </div>
+              {% empty %}
+                <div class="text-center py-4">
+                  <i class="fas fa-inbox fa-2x text-muted mb-3"></i>
+                  <p>No recent activity</p>
+                </div>
+              {% endfor %}
+            </div>
+
+            <div class="text-center mt-3">
+              <a href="#" class="btn btn-sm btn-outline-secondary">View All Activity</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prediction Distribution -->
+        <div class="col-md-8">
+          <div class="dashboard-container">
+            <h4 class="mb-3"><i class="fas fa-chart-pie me-2"></i> Prediction Distribution</h4>
+
+            <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="weekly-tab" data-bs-toggle="tab" data-bs-target="#weekly" type="button" role="tab" aria-controls="weekly" aria-selected="true">Weekly</button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="monthly-tab" data-bs-toggle="tab" data-bs-target="#monthly" type="button" role="tab" aria-controls="monthly" aria-selected="false">Monthly</button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="yearly-tab" data-bs-toggle="tab" data-bs-target="#yearly" type="button" role="tab" aria-controls="yearly" aria-selected="false">Yearly</button>
+              </li>
+            </ul>
+
+            <div class="tab-content" id="myTabContent">
+              <div class="tab-pane fade show active" id="weekly" role="tabpanel" aria-labelledby="weekly-tab">
+                <div class="prediction-chart">
+                  <div class="text-center py-5">
+                    <p class="text-muted">AI model not yet implemented.</p>
+                    <p>This chart will show the weekly distribution of prediction results when the AI model is active.</p>
+
+                    <div class="row mt-4">
+                      <div class="col-md-4">
+                        <div class="p-3 rounded bg-light">
+                          <h5 class="text-success">Low Indication</h5>
+                          <h2>0</h2>
+                        </div>
+                      </div>
+                      <div class="col-md-4">
+                        <div class="p-3 rounded bg-light">
+                          <h5 class="text-warning">Moderate</h5>
+                          <h2>0</h2>
+                        </div>
+                      </div>
+                      <div class="col-md-4">
+                        <div class="p-3 rounded bg-light">
+                          <h5 class="text-danger">High Indication</h5>
+                          <h2>0</h2>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="tab-pane fade" id="monthly" role="tabpanel" aria-labelledby="monthly-tab">
+                <div class="prediction-chart">
+                  <div class="text-center py-5">
+                    <p class="text-muted">Monthly statistics will be available when the AI model is implemented.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="tab-pane fade" id="yearly" role="tabpanel" aria-labelledby="yearly-tab">
+                <div class="prediction-chart">
+                  <div class="text-center py-5">
+                    <p class="text-muted">Yearly statistics will be available when the AI model is implemented.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row mt-4">
+        <!-- Recent Users -->
+        <div class="col-md-6">
+          <div class="dashboard-container">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <h4><i class="fas fa-user-plus me-2"></i> Recent Users</h4>
+              <a href="{% url 'admin_create_user' %}" class="btn btn-primary"><i class="fas fa-plus me-1"></i> Create User</a>
+            </div>
+
+            <div class="search-box">
+              <input type="text" class="form-control" placeholder="Search users..." />
+              <i class="fas fa-search"></i>
+            </div>
+
+            {% for user_profile in recent_users %}
+              <div class="user-row d-flex align-items-center">
+                <div class="user-avatar me-3">
+                  {% if user_profile.profile_image %}
+                    <img src="{{ user_profile.profile_image.url }}" alt="User Avatar" class="img-fluid" />
+                  {% else %}
+                    {% if user_profile.user_type == 'doctor' %}
+                      <i class="fas fa-user-md"></i>
+                    {% else %}
+                      <i class="fas fa-user"></i>
+                    {% endif %}
+                  {% endif %}
+                </div>
+                <div class="flex-grow-1">
+                  <h6 class="mb-0">{{ user_profile.user.username }}</h6>
+                  <p class="text-muted small mb-0">{{ user_profile.user.email }}</p>
+                </div>
+                <div>
+                  <span class="badge {% if user_profile.user_type == 'doctor' %}
+                      
+                      bg-primary
+
+                    {% else %}
+                      
+                      bg-info
+
+                    {% endif %}">
+                    {{ user_profile.get_user_type_display }}
+                  </span>
+                </div>
+                <div class="ms-3">
+                  <div class="dropdown">
+                    <button class="btn btn-sm btn-light" type="button" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false"><i class="fas fa-ellipsis-v"></i></button>
+                    <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton1">
+                      <li>
+                        <a class="dropdown-item" href="#"><i class="fas fa-eye me-2"></i> View</a>
+                      </li>
+                      <li>
+                        <a class="dropdown-item" href="#"><i class="fas fa-edit me-2"></i> Edit</a>
+                      </li>
+                      <li>
+                        <a class="dropdown-item text-danger" href="#"><i class="fas fa-trash me-2"></i> Delete</a>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            {% empty %}
+              <div class="text-center py-4">
+                <i class="fas fa-users fa-2x text-muted mb-3"></i>
+                <p>No users found</p>
+              </div>
+            {% endfor %}
+
+            <div class="text-center mt-3">
+              <a href="{% url 'admin_users' %}" class="btn btn-sm btn-outline-secondary">View All Users</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Predictions -->
+        <div class="col-md-6">
+          <div class="dashboard-container">
+            <h4 class="mb-3"><i class="fas fa-brain me-2"></i> Recent Predictions</h4>
+
+            <div class="tab-content" id="predictionTabContent">
+              <div class="tab-pane fade show active" id="all-predictions" role="tabpanel">
+                <div class="table-responsive">
+                  <table class="table">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Patient</th>
+                        <th>Date</th>
+                        <th>Result</th>
+                        <th>Confidence</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for prediction in recent_predictions %}
+                        <tr>
+                          <td>{{ prediction.xray.user.username }}</td>
+                          <td>{{ prediction.analyzed_at|date:'M d, Y' }}</td>
+                          <td>
+                            <span class="badge 
+                                                    {% if prediction.severity == 'low' %}
+                                
+                                bg-success
+
+
+                              {% elif prediction.severity == 'moderate' %}
+                                
+                                bg-warning
+
+
+                              {% else %}
+                                
+                                bg-danger
+
+                              {% endif %}">
+                              {{ prediction.get_severity_display }}
+                            </span>
+                          </td>
+                          <td>{{ prediction.confidence_score }}%</td>
+                          <td>
+                            <a href="#" class="btn btn-sm btn-outline-primary">Details</a>
+                          </td>
+                        </tr>
+                      {% empty %}
+                        <tr>
+                          <td colspan="5" class="text-center py-4">
+                            <i class="fas fa-chart-line fa-2x text-muted mb-3"></i>
+                            <p>No predictions available</p>
+                            <p class="text-muted small">AI model not yet implemented</p>
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-center mt-3">
+              <a href="{% url 'admin_predictions' %}" class="btn btn-sm btn-outline-secondary">View All Predictions</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="bg-light py-4 mt-5">
+      <div class="container text-center">
+        <p class="text-muted mb-0">© 2025 ArthriScan - Rheumatoid Arthritis X-ray Analysis Tool</p>
+        <p class="text-muted small mb-0">Admin Dashboard</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

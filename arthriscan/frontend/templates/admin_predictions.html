@@ -1,0 +1,480 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Predictions - ArthriScan Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+    <style>
+      body {
+        background-color: #f8f9fa;
+        font-family: 'Arial', sans-serif;
+      }
+      .navbar-brand {
+        font-weight: bold;
+        color: #0d6efd;
+      }
+      .dashboard-container {
+        padding: 30px;
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-top: 20px;
+        margin-bottom: 20px;
+      }
+      .prediction-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid #0d6efd;
+      }
+      .prediction-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+      }
+      .prediction-card.high {
+        border-left-color: #dc3545;
+      }
+      .prediction-card.moderate {
+        border-left-color: #ffc107;
+      }
+      .prediction-card.low {
+        border-left-color: #198754;
+      }
+      .prediction-image {
+        max-height: 150px;
+        object-fit: contain;
+        border-radius: 5px;
+      }
+      .filter-card {
+        background-color: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+      .search-box {
+        position: relative;
+        margin-bottom: 20px;
+      }
+      .search-box .form-control {
+        padding-left: 40px;
+        border-radius: 20px;
+      }
+      .search-box i {
+        position: absolute;
+        left: 15px;
+        top: 10px;
+        color: #6c757d;
+      }
+      .severity-badge {
+        font-size: 14px;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-weight: bold;
+      }
+      .stats-card {
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        text-align: center;
+        color: white;
+      }
+      .stats-card-blue {
+        background: linear-gradient(135deg, #3a8eff 0%, #0d6efd 100%);
+      }
+      .stats-card-green {
+        background: linear-gradient(135deg, #4caf50 0%, #2e7d32 100%);
+      }
+      .stats-card-orange {
+        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+      }
+      .stats-card-red {
+        background: linear-gradient(135deg, #f44336 0%, #c62828 100%);
+      }
+      .stats-icon {
+        font-size: 36px;
+        margin-bottom: 10px;
+      }
+      .stats-number {
+        font-size: 32px;
+        font-weight: bold;
+        margin-bottom: 5px;
+      }
+      .stats-label {
+        font-size: 14px;
+        opacity: 0.8;
+      }
+      .chart-container {
+        height: 300px;
+        margin-bottom: 30px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+      <div class="container">
+        <a class="navbar-brand" href="{% url 'admin_dashboard' %}">ArthriScan Admin</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_dashboard' %}">Dashboard</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_users' %}">User Management</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="{% url 'admin_predictions' %}">Predictions</a>
+            </li>
+            {% comment %} <li class="nav-item">
+              <a class="nav-link" href="{% url 'admin_settings' %}">Settings</a>
+            </li> {% endcomment %}
+          </ul>
+          <div class="dropdown">
+            <a class="btn btn-outline-secondary dropdown-toggle" href="#" role="button" id="userDropdown" data-bs-toggle="dropdown"><i class="fas fa-user-shield me-1"></i> {{ user.username }}</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li>
+                <a class="dropdown-item" href="{% url 'edit_profile' %}"><i class="fas fa-user me-2"></i> Profile</a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'admin:index' %}"><i class="fas fa-cog me-2"></i> Django Admin</a>
+              </li>
+              <li>
+                <hr class="dropdown-divider" />
+              </li>
+              <li>
+                <form method="post" action="{% url 'logout' %}" class="dropdown-item p-0">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container py-4">
+      <div class="row mb-4">
+        <div class="col-md-12">
+          <h2><i class="fas fa-brain me-2"></i> Prediction Analytics</h2>
+          <p class="text-muted">Monitor and analyze AI predictions from X-ray scans</p>
+        </div>
+      </div>
+
+      <!-- Statistics Overview -->
+      <div class="row mb-4">
+        <div class="col-md-3">
+          <div class="stats-card stats-card-blue">
+            <div class="stats-icon">
+              <i class="fas fa-x-ray"></i>
+            </div>
+            <div class="stats-number">{{ total_predictions }}</div>
+            <div class="stats-label">TOTAL PREDICTIONS</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card stats-card-green">
+            <div class="stats-icon">
+              <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stats-number">{{ low_count }}</div>
+            <div class="stats-label">LOW INDICATIONS</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card stats-card-orange">
+            <div class="stats-icon">
+              <i class="fas fa-exclamation-circle"></i>
+            </div>
+            <div class="stats-number">{{ moderate_count }}</div>
+            <div class="stats-label">MODERATE INDICATIONS</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card stats-card-red">
+            <div class="stats-icon">
+              <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="stats-number">{{ high_count }}</div>
+            <div class="stats-label">HIGH INDICATIONS</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prediction Trends Chart -->
+      <div class="dashboard-container mb-4">
+        <h4 class="mb-4"><i class="fas fa-chart-line me-2"></i> Prediction Trends</h4>
+
+        <div class="chart-container">
+          <div class="text-center py-5">
+            <p class="text-muted">AI model not yet implemented.</p>
+            <p>This chart will show prediction trends over time when the AI model is active.</p>
+            <p>The graph will display the number of predictions and their severity levels by month.</p>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-4">
+            <div class="card h-100">
+              <div class="card-body">
+                <h5 class="card-title">Average Confidence Score</h5>
+                <div class="text-center">
+                  <h1 class="display-4 fw-bold text-primary">0%</h1>
+                  <p class="text-muted">Across all predictions</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card h-100">
+              <div class="card-body">
+                <h5 class="card-title">Prediction Distribution</h5>
+                <div class="text-center py-4">
+                  <p class="text-muted">No data available</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card h-100">
+              <div class="card-body">
+                <h5 class="card-title">Prediction Accuracy</h5>
+                <div class="text-center">
+                  <h1 class="display-4 fw-bold text-success">0%</h1>
+                  <p class="text-muted">Based on clinician feedback</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Predictions -->
+      <div class="dashboard-container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h4><i class="fas fa-history me-2"></i> Recent Predictions</h4>
+          <div>
+            <button class="btn btn-outline-primary"><i class="fas fa-download me-2"></i> Export Data</button>
+          </div>
+        </div>
+
+        <!-- Filter Options -->
+        <div class="filter-card">
+          <div class="row align-items-center">
+            <div class="col-md-4">
+              <div class="search-box">
+                <input type="text" class="form-control" placeholder="Search by patient or doctor..." />
+                <i class="fas fa-search"></i>
+              </div>
+            </div>
+            <div class="col-md-8">
+              <div class="row">
+                <div class="col-md-4">
+                  <div class="mb-0">
+                    <label class="form-label small">Severity</label>
+                    <select class="form-select">
+                      <option value="">All Severities</option>
+                      <option value="high">High Indication</option>
+                      <option value="moderate">Moderate Indication</option>
+                      <option value="low">Low Indication</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="mb-0">
+                    <label class="form-label small">Date Range</label>
+                    <select class="form-select">
+                      <option value="all">All Time</option>
+                      <option value="today">Today</option>
+                      <option value="week">This Week</option>
+                      <option value="month">This Month</option>
+                      <option value="custom">Custom Range</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="mb-0">
+                    <label class="form-label small">Confidence</label>
+                    <select class="form-select">
+                      <option value="">All Confidence Levels</option>
+                      <option value="high">High (>80%)</option>
+                      <option value="medium">Medium (50-80%)</option>
+                      <option value="low">Low (<50%)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          {% for prediction in predictions %}
+            <div class="col-md-6 mb-4">
+              <div class="card prediction-card {% if prediction.severity == 'high' %}
+                  
+                  
+                  
+                  
+                  high
+
+
+
+
+                {% elif prediction.severity == 'moderate' %}
+                  
+                  
+                  
+                  
+                  moderate
+
+
+
+
+                {% else %}
+                  
+                  
+                  
+                  
+                  low
+
+
+
+
+                {% endif %}">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="card-title">{{ prediction.xray.user.username }}</h5>
+                    <span class="severity-badge 
+                                        {% if prediction.severity == 'high' %}
+                        
+                        
+                        
+                        
+                        bg-danger
+
+
+
+
+
+                      {% elif prediction.severity == 'moderate' %}
+                        
+                        
+                        
+                        
+                        bg-warning text-dark
+
+
+
+
+
+                      {% else %}
+                        
+                        
+                        
+                        
+                        bg-success
+
+
+
+
+                      {% endif %}">
+                      {{ prediction.get_severity_display }}
+                    </span>
+                  </div>
+                  <div class="row">
+                    <div class="col-md-5">
+                      <img src="{{ prediction.xray.image.url }}" alt="X-ray Image" class="img-fluid prediction-image mb-3" />
+                    </div>
+                    <div class="col-md-7">
+                      <p class="mb-1">
+                        <strong>Date:</strong> {{ prediction.analyzed_at|date:'M d, Y' }}
+                      </p>
+                      <p class="mb-1">
+                        <strong>Time:</strong> {{ prediction.analyzed_at|time:'h:i A' }}
+                      </p>
+                      <p class="mb-1">
+                        <strong>Confidence:</strong> {{ prediction.confidence_score }}%
+                      </p>
+                      <p class="mb-1">
+                        <strong>Patient ID:</strong> {{ prediction.xray.user.id }}
+                      </p>
+                      <p class="mb-3">
+                        <strong>Referred by:</strong> Dr. {{ prediction.xray.referred_by|default:'N/A' }}
+                      </p>
+
+                      <a href="#" class="btn btn-sm btn-outline-primary">View Details</a>
+                    </div>
+                  </div>
+                  {% if prediction.notes %}
+                    <div class="mt-3">
+                      <h6>Notes:</h6>
+                      <p class="mb-0 text-muted small">{{ prediction.notes }}</p>
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="col-12">
+              <div class="text-center py-5">
+                <i class="fas fa-brain fa-3x text-muted mb-3"></i>
+                <h5>No Predictions Available</h5>
+                <p class="text-muted">The AI model for rheumatoid arthritis analysis is not yet implemented.</p>
+                <p class="text-muted">When active, predictions from X-ray analyses will appear here.</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+          <nav aria-label="Prediction pagination" class="mt-4">
+            <ul class="pagination justify-content-center">
+              {% if page_obj.has_previous %}
+                <li class="page-item">
+                  <a class="page-link" href="?page=1" aria-label="First"><span aria-hidden="true">&laquo;&laquo;</span></a>
+                </li>
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous"><span aria-hidden="true">&laquo;</span></a>
+                </li>
+              {% endif %}
+
+              {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                  <li class="page-item active">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                  </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                  <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                  </li>
+                {% endif %}
+              {% endfor %}
+
+              {% if page_obj.has_next %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next"><span aria-hidden="true">&raquo;</span></a>
+                </li>
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Last"><span aria-hidden="true">&raquo;&raquo;</span></a>
+                </li>
+              {% endif %}
+            </ul>
+          </nav>
+        {% endif %}
+      </div>
+    </div>
+
+    <footer class="bg-light py-4 mt-5">
+      <div class="container text-center">
+        <p class="text-muted mb-0">© 2025 ArthriScan - Rheumatoid Arthritis X-ray Analysis Tool</p>
+        <p class="text-muted small mb-0">Admin Dashboard</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
